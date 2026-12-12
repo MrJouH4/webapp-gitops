@@ -9,6 +9,8 @@ app:
   # Under load /health can take > 1 s: a 1 s probe timeout makes a healthy Pod
   # flap to not-ready during a rollout
   probeTimeoutSeconds: 3
+  # Let a new Pod warm up (and the Ingress learn about it) before an old Pod goes
+  minReadySeconds: 15
   # minikube-m02 holds the 3 MySQL servers and is short on memory:
   # prefer the other nodes for the app Pods (soft rule, m02 is still allowed)
   affinity:

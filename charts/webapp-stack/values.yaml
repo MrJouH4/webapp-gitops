@@ -11,6 +11,7 @@ app:
   # Timeout of each app probe (Kubernetes default: 1 s)
   probeTimeoutSeconds: 1
   # Zero-downtime rollout and graceful shutdown
+  minReadySeconds: 0
   terminationGracePeriodSeconds: 30
   preStopSleepSeconds: 5
   # PodDisruptionBudget: a drain never evicts the last ready app Pod

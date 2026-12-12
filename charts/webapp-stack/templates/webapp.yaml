@@ -7,6 +7,8 @@ metadata:
     app: webapp-api
 spec:
   replicas: {{ .Values.app.replicaCount }}
+  # A new Pod must stay ready this long before the rollout removes an old one
+  minReadySeconds: {{ .Values.app.minReadySeconds }}
   # Zero downtime: add one new Pod at a time, never remove an old Pod
   # before a new one is READY (the readiness probe decides what ready means).
   strategy:
