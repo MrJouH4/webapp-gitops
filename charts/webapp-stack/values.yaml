@@ -31,6 +31,8 @@ mysql:
   startupFailureThreshold: 36
   # Deployment progress deadline for both MySQL Deployments (Kubernetes default: 600)
   progressDeadlineSeconds: 1800
+  # Extra mysqld options for both MySQL servers, e.g. smaller memory use on a laptop
+  extraArgs: []
   auth:
     rootPassword: rootpass123
     user: webapp

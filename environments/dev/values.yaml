@@ -17,3 +17,7 @@ app:
 
 mysql:
   startupFailureThreshold: 120  # up to 10 min: MySQL starts slowly on a laptop
+  # 3 MySQL servers share one 2 GB minikube node: use laptop-sized memory
+  extraArgs:
+    - --performance-schema=OFF
+    - --innodb-buffer-pool-size=64M

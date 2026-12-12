@@ -27,6 +27,10 @@ spec:
         - name: mysql
           image: "{{ .Values.mysql.write.image.repository }}:{{ .Values.mysql.write.image.tag }}"
           imagePullPolicy: {{ .Values.mysql.write.image.pullPolicy }}
+          {{- with .Values.mysql.extraArgs }}
+          args:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
           ports:
             - containerPort: {{ .Values.mysql.port }}
           env:
