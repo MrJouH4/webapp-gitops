@@ -1,8 +1,8 @@
 # dev environment: only what differs from charts/webapp-stack/values.yaml
 app:
   image:
-    tag: task5
-  readinessPath: /ready       # task5 checks both MySQL servers before taking traffic
+    tag: task3
+  readinessPath: /health      # task3 has no /ready
   # minikube-m02 holds the 3 MySQL servers and is short on memory:
   # prefer the other nodes for the app Pods (soft rule, m02 is still allowed)
   affinity:
