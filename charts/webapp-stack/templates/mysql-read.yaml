@@ -1,0 +1,95 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql-read
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: mysql
+    role: read
+spec:
+  replicas: {{ .Values.mysql.read.replicaCount }}
+  selector:
+    matchLabels:
+      app: mysql
+      role: read
+  template:
+    metadata:
+      labels:
+        app: mysql
+        role: read
+    spec:
+      containers:
+        - name: mysql
+          image: "{{ .Values.mysql.read.image.repository }}:{{ .Values.mysql.read.image.tag }}"
+          imagePullPolicy: {{ .Values.mysql.read.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.mysql.port }}
+          env:
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: MYSQL_ROLE
+              value: replica
+            - name: MYSQL_SOURCE_HOST
+              value: mysql-write
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: root-password
+            - name: MYSQL_REPL_USER
+              value: {{ .Values.mysql.auth.replicationUser | quote }}
+            - name: MYSQL_REPL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: replication-password
+          volumeMounts:
+            - name: mysql-storage
+              mountPath: /var/lib/mysql
+              subPathExpr: read/$(POD_NAME)
+          # Startup holds back the other probes until MySQL has booted. The first start
+          # also creates the database (minutes on a laptop), so the limit is a value.
+          startupProbe:
+            exec:
+              command: ["sh", "-c", 'mysqladmin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD"']
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: {{ .Values.mysql.startupFailureThreshold }}
+          # Liveness: is mysqld alive? (fail -> restart)
+          livenessProbe:
+            exec:
+              command: ["sh", "-c", 'mysqladmin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD"']
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          # Readiness: can it answer a query? (fail -> removed from the Service)
+          readinessProbe:
+            exec:
+              command: ["sh", "-c", 'mysql -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD" -e "SELECT 1"']
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+      volumes:
+        - name: mysql-storage
+          persistentVolumeClaim:
+            claimName: {{ .Values.storage.pvc.name }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-read
+  namespace: {{ .Release.Namespace }}
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.mysql.port }}
+      targetPort: {{ .Values.mysql.port }}
+  selector:
+    app: mysql
+    role: read

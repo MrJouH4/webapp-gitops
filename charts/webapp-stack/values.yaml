@@ -1,0 +1,65 @@
+# ---------- App (FastAPI) ----------
+app:
+  replicaCount: 2
+  image:
+    repository: webapp-api
+    tag: task5
+    pullPolicy: IfNotPresent
+  # Path of the readiness probe. task5 has /ready (checks both MySQL servers);
+  # task3 has no /ready, so an environment on task3 must use /health.
+  readinessPath: /ready
+  # Zero-downtime rollout and graceful shutdown
+  terminationGracePeriodSeconds: 30
+  preStopSleepSeconds: 5
+  # PodDisruptionBudget: a drain never evicts the last ready app Pod
+  pdb:
+    minAvailable: 1
+  title: "hello in MLOPS MENA COMMUNITY"
+  environment: dev
+  service:
+    port: 80
+    targetPort: 8000
+
+# ---------- MySQL ----------
+mysql:
+  database: webapp
+  port: 3306
+  # startupProbe: 5 s x this value. 36 = 3 min is enough when the data folder exists;
+  # creating a new database took ~8 min on a laptop, so raise it for a fresh install.
+  startupFailureThreshold: 36
+  auth:
+    rootPassword: rootpass123
+    user: webapp
+    password: webapp123
+    replicationUser: repl
+    replicationPassword: repl123
+
+  write:
+    replicaCount: 1
+    image:
+      repository: webapp-mysql
+      tag: task3
+      pullPolicy: IfNotPresent
+
+  read:
+    replicaCount: 2
+    image:
+      repository: webapp-mysql
+      tag: task3
+      pullPolicy: IfNotPresent
+
+# ---------- Storage ----------
+storage:
+  storageClassName: manual
+  pv:
+    name: mysql-pv
+    size: 2Gi
+    hostPath: /data/webapp-mysql
+    node: minikube-m02          # all MySQL Pods share the hostPath, so they run on this node
+  pvc:
+    name: mysql-pvc
+    size: 2Gi
+
+# ---------- Ingress ----------
+ingress:
+  className: nginx

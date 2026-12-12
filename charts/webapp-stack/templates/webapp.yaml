@@ -1,0 +1,91 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: webapp-api
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app: webapp-api
+spec:
+  replicas: {{ .Values.app.replicaCount }}
+  # Zero downtime: add one new Pod at a time, never remove an old Pod
+  # before a new one is READY (the readiness probe decides what ready means).
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: webapp-api
+  template:
+    metadata:
+      labels:
+        app: webapp-api
+      annotations:
+        # restart the app Pods when the ConfigMap changes
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      terminationGracePeriodSeconds: {{ .Values.app.terminationGracePeriodSeconds }}
+      containers:
+        - name: webapp-api
+          image: "{{ .Values.app.image.repository }}:{{ .Values.app.image.tag }}"
+          imagePullPolicy: {{ .Values.app.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.app.service.targetPort }}
+          envFrom:
+            - configMapRef:
+                name: webapp-config
+          env:
+            - name: APP_VERSION                   # /api/info shows the deployed tag
+              value: {{ .Values.app.image.tag | quote }}
+            - name: MYSQL_USER
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: app-user
+            - name: MYSQL_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret
+                  key: app-password
+          # Startup: holds back liveness/readiness until the process is up (max 60 s)
+          startupProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.app.service.targetPort }}
+            periodSeconds: 2
+            failureThreshold: 30
+          # Liveness: is the process alive? Never checks the database,
+          # otherwise a slow MySQL would restart every app Pod at once.
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: {{ .Values.app.service.targetPort }}
+            periodSeconds: 10
+            failureThreshold: 3
+          # Readiness: can this Pod take traffic now? (/ready checks both MySQL servers)
+          readinessProbe:
+            httpGet:
+              path: {{ .Values.app.readinessPath }}
+              port: {{ .Values.app.service.targetPort }}
+            periodSeconds: 5
+            failureThreshold: 2
+          lifecycle:
+            # The Pod leaves the endpoints and gets SIGTERM at almost the same moment.
+            # Sleeping first gives the Ingress Controller time to stop sending it requests.
+            preStop:
+              exec:
+                command: ["sleep", "{{ .Values.app.preStopSleepSeconds }}"]
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: webapp-api
+  namespace: {{ .Release.Namespace }}
+spec:
+  type: ClusterIP
+  ports:
+    - port: {{ .Values.app.service.port }}
+      targetPort: {{ .Values.app.service.targetPort }}
+  selector:
+    app: webapp-api
