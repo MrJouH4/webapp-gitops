@@ -7,6 +7,9 @@ metadata:
     app: mysql
     role: read
 spec:
+  # A fresh replica copies the whole database first, which can take > 10 min
+  # (the default deadline) on a laptop: give it longer before it counts as failed.
+  progressDeadlineSeconds: {{ .Values.mysql.progressDeadlineSeconds }}
   replicas: {{ .Values.mysql.read.replicaCount }}
   selector:
     matchLabels:

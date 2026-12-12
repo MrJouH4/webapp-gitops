@@ -27,6 +27,8 @@ mysql:
   # startupProbe: 5 s x this value. 36 = 3 min is enough when the data folder exists;
   # creating a new database took ~8 min on a laptop, so raise it for a fresh install.
   startupFailureThreshold: 36
+  # Deployment progress deadline for both MySQL Deployments (Kubernetes default: 600)
+  progressDeadlineSeconds: 1800
   auth:
     rootPassword: rootpass123
     user: webapp
