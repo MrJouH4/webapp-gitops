@@ -3,6 +3,17 @@ app:
   image:
     tag: task5
   readinessPath: /ready       # task5 checks both MySQL servers before taking traffic
+  # minikube-m02 holds the 3 MySQL servers and is short on memory:
+  # prefer the other nodes for the app Pods (soft rule, m02 is still allowed)
+  affinity:
+    nodeAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          preference:
+            matchExpressions:
+              - key: kubernetes.io/hostname
+                operator: NotIn
+                values: [minikube-m02]
 
 mysql:
   startupFailureThreshold: 120  # up to 10 min: MySQL starts slowly on a laptop

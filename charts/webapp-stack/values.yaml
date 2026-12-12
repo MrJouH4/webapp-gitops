@@ -14,6 +14,8 @@ app:
   # PodDisruptionBudget: a drain never evicts the last ready app Pod
   pdb:
     minAvailable: 1
+  # Optional scheduling rules for the app Pods (an environment can set them)
+  affinity: {}
   title: "hello in MLOPS MENA COMMUNITY"
   environment: dev
   service:
