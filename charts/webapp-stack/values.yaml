@@ -8,6 +8,8 @@ app:
   # Path of the readiness probe. task5 has /ready (checks both MySQL servers);
   # task3 has no /ready, so an environment on task3 must use /health.
   readinessPath: /ready
+  # Timeout of each app probe (Kubernetes default: 1 s)
+  probeTimeoutSeconds: 1
   # Zero-downtime rollout and graceful shutdown
   terminationGracePeriodSeconds: 30
   preStopSleepSeconds: 5

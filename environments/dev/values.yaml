@@ -6,6 +6,9 @@ app:
   # The Ingress Controller learns about a deleted Pod through the API server, which
   # is slow on this laptop: wait longer than the default 5 s before shutting down
   preStopSleepSeconds: 15
+  # Under load /health can take > 1 s: a 1 s probe timeout makes a healthy Pod
+  # flap to not-ready during a rollout
+  probeTimeoutSeconds: 3
   # minikube-m02 holds the 3 MySQL servers and is short on memory:
   # prefer the other nodes for the app Pods (soft rule, m02 is still allowed)
   affinity:
